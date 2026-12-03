@@ -1,187 +1,190 @@
 # Library Management System
 
-A library management system with role-based authentication and full CRUD operations for books and transactions.
+A full-stack library management system built with Next.js 15, NextAuth.js, Prisma, and PostgreSQL. Frontend, backend API, and database schema all live in a single Next.js project — no separate server required.
 
 ## Features
 
-### Authentication & Authorization
-- Role-based login system (Admin, Librarian, Student)
-- Protected routes based on user roles
+- **Role-based access** — Admin, Librarian, and Student roles with per-role route and action guards
+- **Books** — Add, edit, delete, search by title/author/ISBN, filter by category, paginated listing
+- **Transactions** — Issue and return books with atomic DB updates, overdue tracking, fine recording
+- **Users** — Admin can create and delete user accounts for any role
+- **Session auth** — NextAuth.js credentials provider with JWT sessions
+- **Docker DB** — PostgreSQL runs in Docker with a single `docker compose up` command
 
-### Book Management
-- Add, edit, and delete books
-- Search and filter books
-- Track book inventory
+## Tech Stack
 
-### Transaction Management
-- Issue and return books
-- Track due dates and calculate fines
-- View transaction history
-
-## Technology Stack
-
-### Backend
-- Express.js
-- PostgreSQL
-- JWT Authentication
-
-### Frontend
-- Next.js
-- React
-- Tailwind CSS
+| Layer | Technology |
+|---|---|
+| Framework | Next.js 15 (App Router) |
+| Auth | NextAuth.js v4 (credentials + JWT) |
+| ORM | Prisma v6 |
+| Database | PostgreSQL 16 (Docker) |
+| Styling | Tailwind CSS v4 |
+| Icons | Lucide React |
 
 ## Project Structure
 
 ```
-library-management-system/
-├── backend/                 # Express.js API server
-│   ├── config/             # Configuration files
-│   ├── middleware/         # Authentication middleware
-│   ├── routes/             # API endpoints
-│   └── server.js           # Main server file
-├── frontend/               # Next.js application
-│   ├── app/                # Pages and layouts
-│   ├── contexts/           # React contexts
-│   └── lib/                # Utility functions
-├── database_schema.sql     # Database schema
-└── init_schema.sql         # Initial data
+E-Library/
+├── app/                        # Unified Next.js application
+│   ├── prisma/
+│   │   └── schema.prisma       # User, Book, Transaction models
+│   ├── src/
+│   │   ├── app/
+│   │   │   ├── api/
+│   │   │   │   ├── auth/[...nextauth]/   # NextAuth handler
+│   │   │   │   ├── books/                # GET, POST
+│   │   │   │   ├── books/[id]/           # GET, PUT, DELETE
+│   │   │   │   ├── books/categories/     # GET distinct categories
+│   │   │   │   ├── transactions/         # GET paginated
+│   │   │   │   ├── transactions/issue/   # POST — issue book
+│   │   │   │   ├── transactions/return/  # POST — return book
+│   │   │   │   ├── transactions/overdue/ # GET overdue list
+│   │   │   │   ├── transactions/[id]/    # GET single
+│   │   │   │   ├── users/                # GET all, POST create
+│   │   │   │   ├── users/[id]/           # GET, PUT, DELETE
+│   │   │   │   └── health/               # GET smoke test
+│   │   │   ├── dashboard/
+│   │   │   ├── books/
+│   │   │   ├── transactions/
+│   │   │   ├── users/
+│   │   │   ├── login/
+│   │   │   ├── layout.js
+│   │   │   └── page.js
+│   │   ├── components/
+│   │   │   └── Sidebar.js
+│   │   ├── contexts/
+│   │   │   └── AuthContext.js
+│   │   └── lib/
+│   │       ├── auth.js          # NextAuth config
+│   │       ├── prisma.js        # PrismaClient singleton
+│   │       ├── apiHelpers.js    # requireAuth / requireRole
+│   │       └── api.js           # Fetch-based API client
+│   ├── .env.local               # DB credentials + NextAuth secret
+│   └── package.json
+├── docker-compose.yml           # PostgreSQL container
+├── init_docker.sql              # Schema + seed data
+└── .gitignore
 ```
 
 ## Getting Started
 
 ### Prerequisites
-- Node.js (v18+)
-- PostgreSQL (v14+)
 
-### Installation
+- [Node.js](https://nodejs.org) v18+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop)
 
-1. Clone the repository
-   ```bash
-   git clone https://github.com/yourusername/library-management-system.git
-   cd library-management-system
-   ```
+### 1. Start the database
 
-2. Set up the backend
-   ```bash
-   cd backend
-   npm install
-   cp .env.example .env
-   # Update .env with your database credentials
-   ```
+```bash
+docker compose up -d
+```
 
-3. Set up the frontend
-   ```bash
-   cd ../frontend
-   npm install
-   cp .env.local.example .env.local
-   ```
+This starts PostgreSQL 16 on port 5432, creates the `library_management` database, and seeds it with tables and demo data automatically on first run.
 
-4. Initialize the database
-   - Create a new PostgreSQL database
-   - Run `database_schema.sql` and `init_schema.sql`
+### 2. Configure environment
 
-5. Start the development servers
-   ```bash
-   # In backend directory
-   npm run dev
-   
-   # In frontend directory (new terminal)
-   npm run dev
-   ```
+Copy the example and fill in your values (default values already match `docker-compose.yml`):
 
-6. Access the application
-   - Frontend: http://localhost:3000
-   - Backend API: http://localhost:5000
+```bash
+cp app/.env.local.example app/.env.local   # or edit app/.env.local directly
+```
 
-## API Endpoints
+```env
+DATABASE_URL="postgresql://g@localhost:5432/library_management"
+NEXTAUTH_SECRET="x"
+NEXTAUTH_URL="http://localhost:3000"
+```
 
-### Authentication
-- `POST /api/auth/login` - User login
-- `GET /api/auth/profile` - Get current user profile
-- `POST /api/auth/register` - Register new user (admin only)
-- `GET /api/auth/users` - Get all users (admin only)
+### 3. Install dependencies and generate Prisma client
+
+```bash
+cd app
+npm install
+npx prisma generate
+```
+
+### 4. Run the app
+
+```bash
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+## Demo Accounts
+
+| Role | Username | Password |
+|---|---|---|
+| Admin | `admin` | `admin123` |
+| Librarian | `librarian1` | `librarian123` |
+| Student | `student1` | `student123` |
+
+## API Reference
+
+All endpoints require a valid session (NextAuth cookie) except the health check.
 
 ### Books
-- `GET /api/books` - Get all books with search/filter
-- `GET /api/books/:id` - Get specific book
-- `POST /api/books` - Add new book (admin/librarian)
-- `PUT /api/books/:id` - Update book (admin/librarian)
-- `DELETE /api/books/:id` - Delete book (admin only)
-- `GET /api/books/categories/list` - Get all categories
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| GET | `/api/books` | All | List books — supports `search`, `category`, `page`, `limit` query params |
+| POST | `/api/books` | Admin, Librarian | Create a book |
+| GET | `/api/books/:id` | All | Get a single book |
+| PUT | `/api/books/:id` | Admin, Librarian | Update a book |
+| DELETE | `/api/books/:id` | Admin | Delete a book (blocked if active transactions exist) |
+| GET | `/api/books/categories` | All | List distinct categories |
 
 ### Transactions
-- `GET /api/transactions` - Get transactions with filters
-- `GET /api/transactions/:id` - Get specific transaction
-- `POST /api/transactions/issue` - Issue book (admin/librarian)
-- `POST /api/transactions/return` - Return book (admin/librarian)
-- `GET /api/transactions/overdue` - Get overdue books (admin/librarian)
 
-## 🎨 UI/UX Features
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| GET | `/api/transactions` | All | List transactions — students see only their own |
+| POST | `/api/transactions/issue` | Admin, Librarian | Issue a book to a student |
+| POST | `/api/transactions/return` | Admin, Librarian | Return a book, optionally recording a fine |
+| GET | `/api/transactions/overdue` | Admin, Librarian | List all overdue transactions |
+| GET | `/api/transactions/:id` | All | Get a single transaction |
 
-### Design System
-- **Consistent color palette** with indigo primary colors
-- **Professional typography** using Inter font family
-- **Responsive grid layouts** adapting to all screen sizes
-- **Interactive components** with hover states and transitions
-- **Accessible forms** with proper labels and validation
+### Users
 
-### User Experience
-- **Intuitive navigation** with clear breadcrumbs and menu structure
-- **Real-time feedback** for all user actions
-- **Loading states** and error handling
-- **Modal dialogs** for complex operations
-- **Search and filter** functionality with instant results
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| GET | `/api/users` | Admin | List all users |
+| POST | `/api/users` | Admin | Create a user |
+| GET | `/api/users/:id` | Admin, Self | Get a user |
+| PUT | `/api/users/:id` | Admin, Self | Update a user (only admin can change role) |
+| DELETE | `/api/users/:id` | Admin | Delete a user (cannot delete own account) |
 
-## 🔒 Security Features
+### Other
 
-- **JWT-based authentication** with secure token storage
-- **Role-based access control** preventing unauthorized actions
-- **Password hashing** using bcrypt with salt rounds
-- **SQL injection protection** through parameterized queries
-- **CORS configuration** for secure cross-origin requests
-- **Input validation** on both frontend and backend
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/health` | Smoke-test endpoint |
 
-## 📱 Responsive Design
+## Database Management
 
-The application is fully responsive and optimized for:
-- **Desktop computers** (1024px and above)
-- **Tablets** (768px to 1023px)
-- **Mobile phones** (320px to 767px)
-- **Touch interfaces** with appropriate button sizes
-- **Keyboard navigation** support for accessibility
+```bash
+# Stop the database
+docker compose down
 
-## 🚀 Deployment Options
+# Wipe all data and start fresh (re-runs init_docker.sql)
+docker compose down -v && docker compose up -d
 
-### Development
-- Frontend: `http://localhost:3000`
-- Backend: `http://localhost:5000`
-- Database: Local PostgreSQL instance
+# Open Prisma Studio (visual DB browser)
+cd app && npx prisma studio
 
-### Production Considerations
-- Environment variable configuration for production
-- Database connection pooling for scalability
-- HTTPS configuration for secure communication
-- Static asset optimization and CDN integration
-- Error logging and monitoring setup
+# View PostgreSQL logs
+docker compose logs postgres
+```
 
-## 📊 Sample Data
+## Role Permissions Summary
 
-The system includes sample data for immediate testing:
-- **5 books** across different categories (Computer Science, Mathematics, History, Physics, Literature)
-- **3 user accounts** representing all roles
-- **Complete book metadata** including ISBN, publisher, and descriptions
-- **Category structure** for organized browsing
-
-## 🤝 Contributing
-
-This library management system is designed to be extensible and maintainable:
-- **Modular architecture** with clear separation of concerns
-- **Comprehensive error handling** throughout the application
-- **Consistent code style** and documentation
-- **Test-ready structure** for future unit and integration tests
-
-
----
-
-
-
+| Action | Admin | Librarian | Student |
+|---|---|---|---|
+| View books | ✓ | ✓ | ✓ |
+| Add / edit books | ✓ | ✓ | — |
+| Delete books | ✓ | — | — |
+| Issue / return books | ✓ | ✓ | — |
+| View all transactions | ✓ | ✓ | Own only |
+| View overdue books | ✓ | ✓ | — |
+| Manage users | ✓ | — | — |

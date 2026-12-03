@@ -1,3 +1,31 @@
+# Dependencies
 node_modules/
+
+# Next.js build output
+app/.next/
+app/out/
+
+# Environment files
 .env
-!.env.local
+app/.env
+
+
+# Prisma generated client (regenerated via `prisma generate`)
+app/node_modules/.prisma/
+
+# Docker volumes (data lives in named volume, not on disk)
+postgres_data/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
